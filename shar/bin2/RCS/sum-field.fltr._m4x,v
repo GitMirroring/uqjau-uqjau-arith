@@ -1,0 +1,434 @@
+head	1.10;
+access;
+symbols;
+locks
+	rodmant:1.10; strict;
+comment	@# @;
+
+
+1.10
+date	2014.05.24.13.50.31;	author rodmant;	state Exp;
+branches;
+next	1.9;
+
+1.9
+date	2014.05.24.13.37.22;	author rodmant;	state Exp;
+branches;
+next	1.8;
+
+1.8
+date	2014.03.18.02.13.06;	author rodmant;	state Exp;
+branches;
+next	1.7;
+
+1.7
+date	2014.03.18.01.50.05;	author rodmant;	state Exp;
+branches;
+next	1.6;
+
+1.6
+date	2014.03.17.21.51.22;	author rodmant;	state Exp;
+branches;
+next	1.5;
+
+1.5
+date	2010.11.28.15.26.33;	author rodmant;	state Exp;
+branches;
+next	1.4;
+
+1.4
+date	2009.10.21.13.24.15;	author rodmant;	state Exp;
+branches;
+next	1.3;
+
+1.3
+date	2009.08.10.23.36.13;	author rodmant;	state Exp;
+branches;
+next	1.2;
+
+1.2
+date	2009.04.30.15.19.17;	author rodmant;	state Exp;
+branches;
+next	1.1;
+
+1.1
+date	2009.04.30.15.08.46;	author rodmant;	state Exp;
+branches;
+next	;
+
+
+desc
+@@
+
+
+1.10
+log
+@*** empty log message ***
+@
+text
+@#!/usr/bin/env perl
+
+# TBD: refactor to use strict etc, and several best practices
+
+my $ourname;
+($ourname  = $0) =~ s:.*/::g;
+
+sub usage()
+{
+  (my $out =  <<__EOHD ) =~ s/^  //msg ;
+  $ourname prepends a running total found in a given field from STDIN.
+  
+  Usage: $ourname <OPTIONS>... < FILE
+  Options
+   -f FIELDNUM-TO-TOTAL        First field == 1.  Default field number is 2.
+                               Default field delim is :
+   -d REGEX                    Field delimiter as perl regex.
+                               For whitespace use: -d '\s+'
+   -i                          Field is an integer.
+   -p PRINTF_FMT_SPEC          e.g.: -p %9.3f
+                               Is ignored with '-i' iption.
+   -D DIVISOR                  Divide output sum by this number.
+   -v                          verbose
+  
+  Created to help w/"disk full" challenges.
+__EOHD
+  print "$out";
+}
+
+# --------------------------------------------------------------------
+# Synopsis: filter; prepends running total numbers found in
+#  given field
+#    default field number == 2 (counting from '1')
+#    default delim == :
+# --------------------------------------------------------------------
+# Usage: $ourname [-f FIELDNUM-TO-TOTAL] [-d <DELIMCHAR|regex>]
+#   -f switch counts first field is '1'
+#   For whitespace delimited fields use:  -d '\s+'
+# --------------------------------------------------------------------
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2009/10/21 13:24:15 $   (GMT)
+# $Revision: 1.4 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/arith/shar/bin/RCS/sum-field.fltr,v $
+#      $Log: sum-field.fltr,v $
+#      Revision 1.4  2009/10/21 13:24:15  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.3  2009/08/10 23:36:13  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.2  2009/04/30 15:19:17  rodmant
+#      *** empty log message ***
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) Aug 2009, 2014 Tom Rodman <Rodman.T.S@@gmail.com>
+#
+# this program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# 
+# this program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# 
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+
+if ( $#ARGV + 1 == 0   or   $ARGV[0] eq "--help" )
+  {
+    usage();
+    exit 1;
+  }
+
+use Getopt::Std;
+our( $opt_f, $opt_p, $opt_D, $opt_d, $opt_i, $opt_v );
+
+getopts('f:p:D:d:iv');
+
+$delim = $opt_d || ":";
+$pspec = $opt_p || "%9.3f";
+
+$divisor =  $opt_D;
+
+if ($opt_f)
+  { $num_fld = --$opt_f;}
+else
+  { $num_fld = 1; }
+# first field is '0'
+
+while(<>) {
+@@F = split(/${delim}/);
+
+($possible_num = $F[$num_fld] ) =~ s~,~~g;
+  # delete commas
+
+if ($possible_num 
+          =~ m{
+
+                ^\s*
+                (
+                [-+]?
+                \$?
+                (
+                  \d+\.\d*|
+                  \.\d+|
+                  \d+|
+                )
+                )
+                \b
+
+              }x
+   )
+  {
+    ($addend = $1 ) =~ s~\$~~;
+
+    $sum += $addend;
+    if (defined $divisor)
+      {
+        $sum_out = $sum / $divisor;
+      }
+    else
+      {
+        $sum_out = $sum ;
+      }
+       
+    if ($opt_v)
+    {
+      # verbose
+      if ($opt_i)
+      { printf ("%12d %12d %s", $addend,$sum,$_); }
+      else
+      { printf ("%8.3f $pspec %s", $addend,$sum_out,$_); }
+    }
+    else
+    {
+      if ($opt_i)
+      { printf ("%12d %s",  $sum, $_); }
+      else
+      { printf ("$pspec %s", $sum_out, $_); }
+    }
+
+  }
+else
+  {
+    printf "%18s %s","",$_;
+  }
+
+# end while
+}
+@
+
+
+1.9
+log
+@*** empty log message ***
+@
+text
+@d77 1
+a77 1
+if ( $#ARGV + 1 != 1   or   $ARGV[0] eq "--help" )
+a82 9
+my $pathname = $ARGV[0];
+
+if ( ! -e $pathname )
+  {
+    printf STDERR "$ourname: [$pathname] does not exist\n";
+    exit 1;
+  }
+
+
+@
+
+
+1.8
+log
+@*** empty log message ***
+@
+text
+@d5 25
+d77 15
+d93 1
+a93 1
+our( $opt_f, $opt_d, $opt_i, $opt_v );
+d95 1
+a95 1
+getopts('f:d:iv');
+d98 3
+d135 9
+a143 1
+
+d150 1
+a150 1
+      { printf ("%8.3f %9.3f %s", $addend,$sum,$_); }
+d157 1
+a157 1
+      { printf ("%9.3f %s", $sum, $_); }
+@
+
+
+1.7
+log
+@*** empty log message ***
+@
+text
+@d10 2
+a11 2
+#
+# Usage: $ourname [-f FIELDNUM-TO-TOTAL] [-d DELIMCHAR]
+d13 1
+a14 3
+#  year created: 2009
+# years updated:
+# ====================================================================
+a32 1
+#
+d36 1
+a36 1
+# Copyright (c) Aug 2009 Tom Rodman <Rodman.T.S@@gmail.com>
+d66 1
+a66 1
+@@F = split($delim);
+@
+
+
+1.6
+log
+@*** empty log message ***
+@
+text
+@@
+
+
+1.5
+log
+@*** empty log message ***
+@
+text
+@d1 3
+a3 1
+#!/usr/bin/perl  
+a54 7
+# ====================================================================
+# quality/maturity: 
+# are test cases maintained?: not yet
+# where are test cases?:
+# ontology/tags: budget, total, subtotal
+# --------------------------------------------------------------------
+
+d56 1
+a56 1
+our( $opt_f, $opt_d );
+d58 1
+a58 1
+getopts('f:d:');
+d95 17
+a111 1
+    printf ("%8.3f %9.3f %s", $addend,$sum,$_);
+@
+
+
+1.4
+log
+@*** empty log message ***
+@
+text
+@d3 1
+a3 1
+# -------------------------------------------------------------------{
+d19 2
+a20 2
+#     $Date: 2009/08/10 23:36:13 $   (GMT)
+# $Revision: 1.3 $
+d25 3
+d54 1
+a54 1
+# quality/maturity: pre-alpha
+d58 1
+a58 1
+# -------------------------------------------------------------------}
+@
+
+
+1.3
+log
+@*** empty log message ***
+@
+text
+@d19 2
+a20 2
+#     $Date: 2009/04/30 15:19:17 $   (GMT)
+# $Revision: 1.2 $
+d25 3
+d34 1
+a34 1
+# Copyright (c) 2009 Tom Rodman <Rodman.T.S@@gmail.com>
+@
+
+
+1.2
+log
+@*** empty log message ***
+@
+text
+@d19 9
+a27 6
+#     $Date: 2009/01/31 01:12:54 $   (GMT)
+# $Revision: 1.13 $
+#   $Author: crodmat $ (aka last changed by)
+#   $Locker:  $
+#   $Source: /adm/config/bp/RCS/title_block.txt,v $
+#      $Log: title_block.txt,v $
+d62 1
+a62 1
+{ $num_fld = --$opt_f;}
+d64 1
+a64 1
+{ $num_fld = 1; }
+a66 1
+
+d70 5
+a74 1
+if ($F[$num_fld] =~ m{
+d90 2
+a91 2
+{
+($addend = $1 ) =~ s~\$~~;
+d93 3
+a95 3
+$sum += $addend;
+printf ("%8.3f %9.3f %s", $addend,$sum,$_);
+}
+d97 3
+a99 5
+{
+printf "%18s %s","",$_;
+}
+
+
+d101 1
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d3 7
+a9 6
+# filter; prepends running total numbers found in
+# field given field  
+#   default field number == 2 (counting from '1')
+#   default delim == :
+
+# $ourname [-f FIELDNUM-TO-TOTAL] [-d DELIMCHAR]
+d11 39
+@

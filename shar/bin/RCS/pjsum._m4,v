@@ -1,0 +1,356 @@
+head	1.14;
+access;
+symbols;
+locks
+	rodmant:1.14; strict;
+comment	@# @;
+
+
+1.14
+date	2013.11.29.14.05.59;	author rodmant;	state Exp;
+branches;
+next	1.13;
+
+1.13
+date	2013.01.27.18.04.13;	author rodmant;	state Exp;
+branches;
+next	1.12;
+
+1.12
+date	2013.01.27.18.03.11;	author rodmant;	state Exp;
+branches;
+next	1.11;
+
+1.11
+date	2010.12.11.12.52.57;	author rodmant;	state Exp;
+branches;
+next	1.10;
+
+1.10
+date	2010.12.10.02.32.32;	author rodmant;	state Exp;
+branches;
+next	1.9;
+
+1.9
+date	2010.11.28.15.24.11;	author rodmant;	state Exp;
+branches;
+next	1.8;
+
+1.8
+date	2010.06.13.00.40.54;	author rodmant;	state Exp;
+branches;
+next	1.7;
+
+1.7
+date	2010.03.21.14.17.05;	author rodmant;	state Exp;
+branches;
+next	1.6;
+
+1.6
+date	2010.02.04.00.37.19;	author rodmant;	state Exp;
+branches;
+next	1.5;
+
+1.5
+date	2010.01.29.16.00.48;	author rodmanto;	state Exp;
+branches;
+next	1.4;
+
+1.4
+date	2010.01.29.14.07.17;	author rodmanto;	state Exp;
+branches;
+next	1.3;
+
+1.3
+date	2010.01.28.22.59.14;	author rodmanto;	state Exp;
+branches;
+next	1.2;
+
+1.2
+date	2010.01.28.21.14.47;	author rodmanto;	state Exp;
+branches;
+next	1.1;
+
+1.1
+date	2010.01.28.19.13.36;	author rodmanto;	state Exp;
+branches;
+next	;
+
+
+desc
+@@
+
+
+1.14
+log
+@*** empty log message ***
+@
+text
+@#!/usr/bin/perl -s -ln
+# worklog parser
+
+# --------------------------------------------------------------------
+# Synopsis: Personal work log filter, for time tracking work tasks.
+#   Keywords: Time billing, time accounting, time card, project plan.
+# --------------------------------------------------------------------
+# Usage: ourname [-v] < WORKLOG
+#   ex entries:
+#     websos += 103 + 51  # default unit is minutes. comments ok, the're stripped
+#     wklog += 5.3h
+#     wklog += 53m
+# --------------------------------------------------------------------
+# Rating: tone: tool used: rarely provincial: y stable: n TBDs: y 
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) 2009,2010 Tom Rodman <Rodman.T.S@@gmail.com>
+# --------------------------------------------------------------------
+
+# -- Software License --
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ---
+
+$verbose = 1 if ($v);
+
+s~^\s*\d{6}:\d\d:\d\d: ~~;
+  # remove leading "doing journal" time stamps as in
+  # 100128:13:36: 
+
+if(m{^\s*[\w-]+\s*\+=\s*-?\d+}) {
+  # supported:   foo+=-45
+  # \w == wordchar == [0-9a-z_A-Z]
+  # supported:   svn-rs+=-45
+  print "o: $_" if ($verbose);
+  s~\s+#.*~~;
+    # strip comments
+  s~(\d+)(\s*m)~$1~g;
+    # strip off m, minutes are assumed now
+  s~(\d+)(\s*h)~$1*60~g;
+    # convert for Ex 1.25h to 1.25 * 60
+    #   corner cases: +20h +2.2h -33h
+
+  print "n: $_\n" if ($verbose);
+  if (m{^\s*([\w-]+)\s*\+=(.*)})
+  {
+    $tot{$1} += eval $2;
+  }
+  else
+  {
+    print STDERR "ERROR/oops";
+  }
+
+}
+
+END {
+  foreach (sort keys %tot)
+  {
+    $tot_min = $tot{$_};
+    $Grand_tot += $tot_min;
+    $remainder = $tot_min % 60;
+    $tot_hours = sprintf ( "%d", $tot_min/60);
+
+    printf "%14s: %6sm %4sh %2sm %7.2fh\n", $_, $tot_min, $tot_hours, $remainder, $tot_min/60;
+  }
+  printf "\ngrand total hr: %7.2fh\n", $Grand_tot/60;
+}
+@
+
+
+1.13
+log
+@*** empty log message ***
+@
+text
+@d5 1
+a5 1
+# Synopsis: Personal work log filter, for time tracking your work tasks.
+d8 5
+a12 2
+#  year created: 2009
+# years updated: 2010
+d14 1
+a14 1
+# Usage:
+a37 5
+  #ex entries:
+  #  websos += 103 + 51  # comments ok, the're stripped
+  #  wklog += 5.3h
+  #  wklog += 53m
+
+@
+
+
+1.12
+log
+@*** empty log message ***
+@
+text
+@d6 1
+a6 1
+#   Keywords: Time billing, time accounting, time card.
+@
+
+
+1.11
+log
+@*** empty log message ***
+@
+text
+@d5 2
+a6 1
+# Synopsis: Personal work log filter, for tracking your work tasks.
+d16 7
+d24 8
+a31 2
+_STANDALONE_FILE_LICENSE
+# --------------------------------------------------------------------
+@
+
+
+1.10
+log
+@*** empty log message ***
+@
+text
+@a63 1
+    printf "\ngrand total hr: %7.2fh\n", $Grand_tot/60;
+d65 1
+@
+
+
+1.9
+log
+@*** empty log message ***
+@
+text
+@d14 1
+a14 1
+# Copyright (c) 20XX Tom Rodman <Rodman.T.S@@gmail.com>
+d50 1
+a50 1
+    print "ERROR/oops";
+d59 1
+d64 1
+@
+
+
+1.8
+log
+@*** empty log message ***
+@
+text
+@d4 1
+a4 1
+# -------------------------------------------------------------------{
+d13 6
+@
+
+
+1.7
+log
+@*** empty log message ***
+@
+text
+@d4 9
+@
+
+
+1.6
+log
+@*** empty log message ***
+@
+text
+@d15 1
+a15 1
+if(m{^\s*\w+\s*\+=\s*-?\d+}) {
+d17 2
+d29 1
+a29 1
+  if (m{^\s*(\w+)\s*\+=(.*)})
+@
+
+
+1.5
+log
+@*** empty log message ***
+@
+text
+@d15 2
+a16 1
+if(m{^\s*\w+\s*\+=\s*\d+}) {
+@
+
+
+1.4
+log
+@*** empty log message ***
+@
+text
+@d1 1
+a1 1
+#!/usr/bin/perl -ln
+d4 2
+d7 2
+a8 3
+  #  dts += 104/60  + 82/60
+  #  websos += 103/60 + 51/60  # comments ok, the're stripped
+  #  wklog += 25/60
+d16 1
+a16 1
+  #print "o: $_";
+d25 1
+a25 1
+  #print "n: $_\n";
+@
+
+
+1.3
+log
+@*** empty log message ***
+@
+text
+@d15 1
+d18 5
+a22 3
+  s~(\d+)(\s*m)~$1/60~g;
+    # convert for Ex 20m to 20/60
+    #   corner cases: +20m +2.2m -33m
+d24 1
+d39 5
+a43 1
+    printf "%s: %s\n", $_, $tot{$_};
+@
+
+
+1.2
+log
+@*** empty log message ***
+@
+text
+@d19 1
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d10 5
+a14 1
+if(m{^\s*\w+\s+\+= \d+}) {
+d20 1
+a20 1
+  if (m{^\s*(\w+)\s+\+=(.*)})
+@

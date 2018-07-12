@@ -1,0 +1,68 @@
+#!/bin/bash
+
+# --------------------------------------------------------------------
+# Define dir var definitions for _29r tree
+#   for script located anywhere (ie not in _29r tree):
+# --------------------------------------------------------------------
+
+# Plan to mv these funct to single purpose lib: arith_worksheet.shinc
+
+eval "$(_29r_dirdefs)"
+
+__calc() {
+    <<\____eohd
+    
+    Running total in $_calcSum
+
+    -c == clear $_calcSum
+    -q == echo nothing, just update total
+    -S == do not update total
+    -s SCALE 
+        for 'bc'
+
+____eohd
+
+    local opt_true=1 opt_char badOpt=
+    OPTIND=1
+
+    local OPT_s= OPT_S= OPT_c= OPT_q=
+    while getopts s:Scq opt_char
+    do
+        # save info in an "OPT_*" env var.
+        [[ $opt_char != \? ]] && eval OPT_${opt_char}="\"\${OPTARG:-$opt_true}\"" ||
+            badOpt=1
+    done
+    shift $(( $OPTIND -1 ))
+
+    [[ -z $badOpt ]] || { return 1 ; }
+
+    [[ -z $OPT_c ]]  || { _calcSum=; return 0; }
+
+    local results=$(
+        {
+           echo scale=${OPT_s:-3}
+           echo "$@" |tr -d \\n  # support '\n' in args for long lines
+           printf "\n"
+        } | command bc -lq || true
+    )
+
+    # Keep a running total in $_calcSum
+    if [[ -z $OPT_S ]] ;then
+        _calcSum=$( __calc -S ${_calcSum:-0} + $results )
+    fi
+
+    [[ -n $OPT_q ]] || echo $results
+
+    : :end '__calc()'
+}
+
+_sum() {
+    __calc -q "$@"
+}
+
+addTo() {
+    local totalVarName=$1 # Refers to a global var.
+
+    eval $totalVarName=$( eval _calc \${$totalVarName:-0} + $2 )
+}
+

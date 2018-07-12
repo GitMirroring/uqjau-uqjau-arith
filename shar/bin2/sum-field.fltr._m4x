@@ -1,0 +1,158 @@
+#!/usr/bin/env perl
+
+# TBD: refactor to use strict etc, and several best practices
+
+my $ourname;
+($ourname  = $0) =~ s:.*/::g;
+
+sub usage()
+{
+  (my $out =  <<__EOHD ) =~ s/^  //msg ;
+  $ourname prepends a running total found in a given field from STDIN.
+  
+  Usage: $ourname <OPTIONS>... < FILE
+  Options
+   -f FIELDNUM-TO-TOTAL        First field == 1.  Default field number is 2.
+                               Default field delim is :
+   -d REGEX                    Field delimiter as perl regex.
+                               For whitespace use: -d '\s+'
+   -i                          Field is an integer.
+   -p PRINTF_FMT_SPEC          e.g.: -p %9.3f
+                               Is ignored with '-i' iption.
+   -D DIVISOR                  Divide output sum by this number.
+   -v                          verbose
+  
+  Created to help w/"disk full" challenges.
+__EOHD
+  print "$out";
+}
+
+# --------------------------------------------------------------------
+# Synopsis: filter; prepends running total numbers found in
+#  given field
+#    default field number == 2 (counting from '1')
+#    default delim == :
+# --------------------------------------------------------------------
+# Usage: $ourname [-f FIELDNUM-TO-TOTAL] [-d <DELIMCHAR|regex>]
+#   -f switch counts first field is '1'
+#   For whitespace delimited fields use:  -d '\s+'
+# --------------------------------------------------------------------
+
+# ====================================================================
+# RCS INFORMATION (do not touch fields bounded by $)
+# --------------------------------------------------------------------
+#     $Date: 2009/10/21 13:24:15 $   (GMT)
+# $Revision: 1.4 $
+#   $Author: rodmant $ (aka last changed by)
+#   $Locker: rodmant $
+#   $Source: /usr/local/7Rq/package/cur/arith/shar/bin/RCS/sum-field.fltr,v $
+#      $Log: sum-field.fltr,v $
+#      Revision 1.4  2009/10/21 13:24:15  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.3  2009/08/10 23:36:13  rodmant
+#      *** empty log message ***
+#
+#      Revision 1.2  2009/04/30 15:19:17  rodmant
+#      *** empty log message ***
+# --------------------------------------------------------------------
+
+# ====================================================================
+# Copyright (c) Aug 2009, 2014 Tom Rodman <Rodman.T.S@gmail.com>
+#
+# this program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# 
+# this program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# 
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+
+if ( $#ARGV + 1 == 0   or   $ARGV[0] eq "--help" )
+  {
+    usage();
+    exit 1;
+  }
+
+use Getopt::Std;
+our( $opt_f, $opt_p, $opt_D, $opt_d, $opt_i, $opt_v );
+
+getopts('f:p:D:d:iv');
+
+$delim = $opt_d || ":";
+$pspec = $opt_p || "%9.3f";
+
+$divisor =  $opt_D;
+
+if ($opt_f)
+  { $num_fld = --$opt_f;}
+else
+  { $num_fld = 1; }
+# first field is '0'
+
+while(<>) {
+@F = split(/${delim}/);
+
+($possible_num = $F[$num_fld] ) =~ s~,~~g;
+  # delete commas
+
+if ($possible_num 
+          =~ m{
+
+                ^\s*
+                (
+                [-+]?
+                \$?
+                (
+                  \d+\.\d*|
+                  \.\d+|
+                  \d+|
+                )
+                )
+                \b
+
+              }x
+   )
+  {
+    ($addend = $1 ) =~ s~\$~~;
+
+    $sum += $addend;
+    if (defined $divisor)
+      {
+        $sum_out = $sum / $divisor;
+      }
+    else
+      {
+        $sum_out = $sum ;
+      }
+       
+    if ($opt_v)
+    {
+      # verbose
+      if ($opt_i)
+      { printf ("%12d %12d %s", $addend,$sum,$_); }
+      else
+      { printf ("%8.3f $pspec %s", $addend,$sum_out,$_); }
+    }
+    else
+    {
+      if ($opt_i)
+      { printf ("%12d %s",  $sum, $_); }
+      else
+      { printf ("$pspec %s", $sum_out, $_); }
+    }
+
+  }
+else
+  {
+    printf "%18s %s","",$_;
+  }
+
+# end while
+}
